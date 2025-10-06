@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuração de Rede - Eficiência</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0f172a;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            text-align: center;
+            position: relative;
+        }
+        
+        h1 {
+            color: #60a5fa;
+            margin-bottom: 40px;
+            font-size: 2.2rem;
+            text-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
+        }
+        
+        .network-animation {
+            position: relative;
+            height: 400px;
+            margin-bottom: 40px;
+        }
+        
+        .nodes-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .node {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            z-index: 2;
+            transition: all 0.5s ease;
+            font-size: 0.8rem;
+            text-align: center;
+            padding: 5px;
+        }
+        
+        .node.server {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.7);
+            color: white;
+        }
+        
+        .node.workstation {
+            background: linear-gradient(135deg, #10b981, #047857);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.6);
+            color: white;
+        }
+        
+        .node.router {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.6);
+            color: white;
+        }
+        
+        .connection {
+            position: absolute;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #60a5fa, transparent);
+            transform-origin: left center;
+            z-index: 1;
+            opacity: 0.7;
+        }
+        
+        .connection.active {
+            animation: pulse 1.5s infinite;
+        }
+        
+        .connection.error {
+            background: linear-gradient(90deg, transparent, #ef4444, transparent);
+            animation: error-pulse 0.5s 3;
+        }
+        
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .stat {
+            background: rgba(30, 41, 59, 0.7);
+            border-radius: 10px;
+            padding: 20px;
+            width: 200px;
+            margin: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat h3 {
+            margin-top: 0;
+            color: #cbd5e1;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .time-stat .stat-value {
+            color: #10b981;
+        }
+        
+        .error-stat .stat-value {
+            color: #ef4444;
+        }
+        
+        .improvement {
+            color: #10b981;
+        }
+        
+        .timer {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #60a5fa;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 10px 15px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(96, 165, 250, 0.5);
+            margin-bottom: 20px;
+        }
+        
+        @keyframes pulse {
+            0% {
+                opacity: 0.3;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0.3;
+            }
+        }
+        
+        @keyframes error-pulse {
+            0%, 100% {
+                opacity: 0.3;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+        
+        @keyframes node-pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 15px rgba(16, 185, 129, 0.6);
+            }
+            50% {
+                transform: scale(1.1);
+                box-shadow: 0 0 25px rgba(16, 185, 129, 0.9);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 15px rgba(16, 185, 129, 0.6);
+            }
+        }
+        
+        .success-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.9);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.7);
+            text-align: center;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .success-message.show {
+            opacity: 1;
+        }
+        
+        .success-message h2 {
+            color: #10b981;
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Configuração de Conexões de Rede</h1>
+        
+        <div class="timer" id="timer">00:00</div>
+        
+        <div class="network-animation">
+            <div class="nodes-container" id="nodesContainer">
+                <!-- Os nós serão adicionados via JavaScript -->
+            </div>
+            <div class="success-message" id="successMessage">
+                <h2>Configuração Concluída!</h2>
+                <p>Processo finalizado em menos de 3 minutos</p>
+                <p>Redução de 80% em erros</p>
+            </div>
+        </div>
+        
+        <div class="stats-container">
+            <div class="stat time-stat">
+                <h3>Tempo de Configuração</h3>
+                <div class="stat-value" id="timeValue">00:00</div>
+                <p>Anteriormente: > 15 minutos</p>
+            </div>
+            
+            <div class="stat error-stat">
+                <h3>Taxa de Erros</h3>
+                <div class="stat-value" id="errorValue">0%</div>
+                <p>Redução de <span class="improvement">80%</span> em relação ao anterior</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const nodesContainer = document.getElementById('nodesContainer');
+            const timerElement = document.getElementById('timer');
+            const timeValueElement = document.getElementById('timeValue');
+            const errorValueElement = document.getElementById('errorValue');
+            const successMessage = document.getElementById('successMessage');
+            
+            // Criar nós da rede
+            const nodes = [
+                { id: 'server1', type: 'server', text: 'Servidor 1', x: 50, y: 50 },
+                { id: 'server2', type: 'server', text: 'Servidor 2', x: 50, y: 350 },
+                { id: 'router1', type: 'router', text: 'R1', x: 250, y: 200 },
+                { id: 'router2', type: 'router', text: 'R2', x: 450, y: 200 },
+                { id: 'workstation1', type: 'workstation', text: 'Amazon', x: 650, y: 50 },
+                { id: 'workstation2', type: 'workstation', text: 'Google', x: 650, y: 150 },
+                { id: 'workstation3', type: 'workstation', text: 'Azure', x: 650, y: 250 },
+                { id: 'workstation4', type: 'workstation', text: 'IBM', x: 650, y: 350 }
+            ];
+            
+            // Criar conexões entre nós
+            const connections = [
+                { from: 'server1', to: 'router1' },
+                { from: 'server2', to: 'router1' },
+                { from: 'router1', to: 'router2' },
+                { from: 'router2', to: 'workstation1' },
+                { from: 'router2', to: 'workstation2' },
+                { from: 'router2', to: 'workstation3' },
+                { from: 'router2', to: 'workstation4' }
+            ];
+            
+            // Adicionar nós ao container
+            nodes.forEach(node => {
+                const nodeElement = document.createElement('div');
+                nodeElement.className = `node ${node.type}`;
+                nodeElement.id = node.id;
+                nodeElement.textContent = node.text;
+                nodeElement.style.left = `${node.x}px`;
+                nodeElement.style.top = `${node.y}px`;
+                nodesContainer.appendChild(nodeElement);
+            });
+            
+            // Adicionar conexões
+            connections.forEach(conn => {
+                const fromNode = document.getElementById(conn.from);
+                const toNode = document.getElementById(conn.to);
+                
+                const fromRect = fromNode.getBoundingClientRect();
+                const toRect = toNode.getBoundingClientRect();
+                
+                const containerRect = nodesContainer.getBoundingClientRect();
+                
+                const fromX = fromRect.left - containerRect.left + fromRect.width / 2;
+                const fromY = fromRect.top - containerRect.top + fromRect.height / 2;
+                const toX = toRect.left - containerRect.left + toRect.width / 2;
+                const toY = toRect.top - containerRect.top + toRect.height / 2;
+                
+                const length = Math.sqrt(Math.pow(toX - fromX, 2) + Math.pow(toY - fromY, 2));
+                const angle = Math.atan2(toY - fromY, toX - fromX) * 180 / Math.PI;
+                
+                const connection = document.createElement('div');
+                connection.className = 'connection';
+                connection.style.width = `${length}px`;
+                connection.style.left = `${fromX}px`;
+                connection.style.top = `${fromY}px`;
+                connection.style.transform = `rotate(${angle}deg)`;
+                
+                nodesContainer.appendChild(connection);
+            });
+            
+            // Variáveis de controle da animação
+            let seconds = 0;
+            let errorCount = 0;
+            let totalConnections = connections.length;
+            let completedConnections = 0;
+            let animationInterval;
+            
+            // Iniciar a animação
+            startAnimation();
+            
+            function startAnimation() {
+                // Iniciar o temporizador
+                animationInterval = setInterval(() => {
+                    seconds++;
+                    updateTimer();
+                    
+                    // Simular progresso na configuração
+                    if (seconds === 5) {
+                        activateConnection(0);
+                    } else if (seconds === 10) {
+                        activateConnection(1);
+                    } else if (seconds === 15) {
+                        activateConnection(2);
+                    } else if (seconds === 20) {
+                        activateConnection(3);
+                    } else if (seconds === 25) {
+                        activateConnection(4);
+                    } else if (seconds === 30) {
+                        activateConnection(5);
+                    } else if (seconds === 35) {
+                        activateConnection(6);
+                    } else if (seconds === 40) {
+                        // Simular um erro (apenas para demonstração)
+                        if (errorCount === 0) {
+                            simulateError();
+                        }
+                    } else if (seconds === 45) {
+                        // Finalizar com sucesso
+                        finishAnimation();
+                    }
+                }, 100);
+            }
+            
+            function updateTimer() {
+                const minutes = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                const timeString = `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                timerElement.textContent = timeString;
+                timeValueElement.textContent = timeString;
+            }
+            
+            function activateConnection(index) {
+                const connectionElements = document.querySelectorAll('.connection');
+                if (connectionElements[index]) {
+                    connectionElements[index].classList.add('active');
+                    completedConnections++;
+                    
+                    // Ativar visualmente os nós conectados
+                    const conn = connections[index];
+                    document.getElementById(conn.from).style.animation = 'node-pulse 1s ease';
+                    document.getElementById(conn.to).style.animation = 'node-pulse 1s ease';
+                    
+                    setTimeout(() => {
+                        document.getElementById(conn.from).style.animation = '';
+                        document.getElementById(conn.to).style.animation = '';
+                    }, 1000);
+                }
+            }
+            
+            function simulateError() {
+                errorCount++;
+                const randomConnection = Math.floor(Math.random() * connections.length);
+                const connectionElements = document.querySelectorAll('.connection');
+                
+                if (connectionElements[randomConnection]) {
+                    connectionElements[randomConnection].classList.add('error');
+                    
+                    setTimeout(() => {
+                        connectionElements[randomConnection].classList.remove('error');
+                    }, 1500);
+                }
+                
+                // Atualizar estatística de erro
+                const errorPercentage = Math.round((errorCount / totalConnections) * 100);
+                errorValueElement.textContent = `${errorPercentage}%`;
+            }
+            
+            function finishAnimation() {
+                clearInterval(animationInterval);
+                
+                // Mostrar mensagem de sucesso
+                successMessage.classList.add('show');
+                
+                // Calcular estatísticas finais
+                const errorPercentage = Math.round((errorCount / totalConnections) * 100);
+                errorValueElement.textContent = `${errorPercentage}%`;
+                
+                // Destacar todas as conexões
+                const connectionElements = document.querySelectorAll('.connection');
+                connectionElements.forEach(conn => {
+                    conn.classList.add('active');
+                });
+                
+                // Destacar todos os nós
+                const nodeElements = document.querySelectorAll('.node');
+                nodeElements.forEach(node => {
+                    node.style.animation = 'node-pulse 2s infinite';
+                });
+            }
+        });
+    </script>
+</body>
+</html>
